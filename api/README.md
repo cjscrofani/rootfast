@@ -92,7 +92,9 @@ D1 is metered by rows **read**. The Workers Free plan allows 5,000,000 a day,
 100,000 rows written a day, and 500 MB per database. `src/guard.ts` keeps the
 API's D1 usage inside that. It does **not** control the other free-plan
 limits: 100,000 requests a day (shared with the website's Functions — no code
-inside a Worker can cap how often it is invoked) and 10 ms CPU per request.
+inside a Worker can cap how often it is invoked) and 10 ms CPU per request. Request
+and CPU *charges* are capped by an account spending limit set in the
+Cloudflare dashboard; see `docs/ROLLOUT.md`.
 
 | Guard | What it does |
 |---|---|

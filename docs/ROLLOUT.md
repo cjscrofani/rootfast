@@ -74,6 +74,40 @@ cannot be scoped, and would challenge scripts using the public API. The API's
 `workers.dev` address is still on and is not covered by zone rules; the row
 budget covers it.
 
+## Cloudflare spending limits (account-wide)
+
+Set by the account owner on 2026-11-30 in the Cloudflare dashboard (Billing →
+Spend limits, a beta feature), not in this repo. Read back from the dashboard
+the same day:
+
+| Product | Block usage | Spending limit | Email alert | Alerts go to |
+|---|---|---|---|---|
+| Workers | Enabled | $100.00 per billing cycle | $25.00 | the account's billing email |
+| Durable Objects | Enabled | $100.00 per billing cycle | $25.00 | the account's billing email |
+
+What this does and does not do (Cloudflare docs, "Spending limits and
+alerts", as of 2026-11):
+
+- The Workers limit covers request and CPU charges for **every Worker on the
+  account**, after the plan's included usage. This is the part the code
+  cannot cap. Pages Functions are Workers.
+- When the limit is reached Cloudflare rejects new Worker invocations
+  (visitors get error `1103`) until the next billing cycle or until the limit
+  is raised or turned off. That stops every Worker on the account, not only
+  rootfast.
+- **D1 is not covered** — limits exist for Workers and Durable Objects only.
+  D1 is bounded by the API's own daily row budget.
+- The limit excludes any plan subscription fee, and recorded spend can pass
+  it slightly, because usage reporting and blocking take time.
+- The limit is a ceiling on spend, not a guarantee of $0: charges up to the
+  limit are possible. Lower it in the dashboard for a tighter ceiling.
+
+State of the page when read: both rows showed "Spend not available yet" and
+the History panel showed "No activity yet", so the dashboard had not yet
+recorded the policy change. Check History later to confirm it lists them.
+The account's Subscriptions page listed no Workers Paid subscription on that
+date.
+
 ## Still to do: publish the first dataset snapshot
 
 The 503 message, `robots.txt` and the docs all point people to the Releases
