@@ -474,7 +474,7 @@ async function enforceRateLimit(
   // Those calls are not limited here, because they would all share one
   // bucket and starve each other. NOTE: that leaves the website's traffic
   // bounded only by the daily row budget unless a rate-limit / challenge
-  // rule exists on the rootfast.org zone (two do: see docs/ROLLOUT.md).
+  // rule exists on the rootfast.org zone.
   const ip = req.headers.get("cf-connecting-ip");
   if (!ip) return null;
   const client = clientBucket(ip);

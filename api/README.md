@@ -84,7 +84,7 @@ response carries `X-Total-Count` and, while rows remain, a
 These per-IP limits bound one client. They do nothing about traffic spread
 over many addresses, and the website's own calls are not limited here at all:
 the total is bounded by the daily budget below, and requests are only stopped
-*before* they count by a rule on the Cloudflare zone (see `docs/ROLLOUT.md`).
+*before* they count by a rule on the Cloudflare zone.
 
 ## Cost guards (D1 rows read)
 
@@ -195,8 +195,8 @@ npx wrangler d1 execute rootfast --remote --yes --command \
 The schema files are not re-runnable (`CREATE TABLE` / `ADD COLUMN` fail the
 second time); the populate scripts are. `populate_summaries.sql` writes about
 2.9 million rows (mostly `county_plants`), which is far more than the Workers
-Free plan's 100,000 rows written per day — run it while the account has the
-Paid plan's allowance, or load those tables from a `build.py` dump in chunks.
+Free plan's 100,000 rows written per day — run it on a plan with a
+larger allowance, or load those tables from a `build.py` dump in chunks.
 Re-run it after any data reload: the summaries are derived from the base
 tables and go stale otherwise. Then bump `DATASET_VERSION` in `wrangler.toml`
 (or `CACHE_EPOCH` in `src/index.ts`) and redeploy, so answers cached at the

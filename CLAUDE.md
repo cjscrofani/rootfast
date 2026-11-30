@@ -3,8 +3,11 @@
 ## Open item
 
 The first dataset release has not been published (the `CLOUDFLARE_API_TOKEN`
-repository secret does not exist yet); see `docs/ROLLOUT.md`. That file also
-records how the 2026-11 rollout went and which Cloudflare zone rules exist.
+repository secret does not exist yet); see `docs/ROLLOUT.md`.
+
+This repository is public. Keep Cloudflare account details (billing, plan,
+spend limits, traffic figures, zone rule expressions, account IDs) out of
+files, commit messages and pull requests.
 
 ## Cost
 
