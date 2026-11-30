@@ -15,6 +15,7 @@ so a read token is refused), then:
 
 ```bash
 gh secret set CLOUDFLARE_API_TOKEN          # paste token
+gh secret set CLOUDFLARE_ACCOUNT_ID         # npx wrangler whoami prints it
 git tag data-v2026.05 && git push origin data-v2026.05
 gh run watch                                # publishes rootfast.sqlite.gz + parquet + manifest
 ```
