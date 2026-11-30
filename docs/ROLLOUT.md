@@ -10,10 +10,12 @@ dashboard, not in this repo.
 The 503 message, `robots.txt` and the docs all point people to the Releases
 page, which is empty until this runs. The release workflow has never run: the
 `CLOUDFLARE_API_TOKEN` repo secret does not exist (`gh secret list` is
-empty). Create a token with D1 read, then:
+empty). Create a token with D1 Edit (the export locks the database while it runs,
+so a read token is refused), then:
 
 ```bash
 gh secret set CLOUDFLARE_API_TOKEN          # paste token
+gh secret set CLOUDFLARE_ACCOUNT_ID         # npx wrangler whoami prints it
 git tag data-v2026.05 && git push origin data-v2026.05
 gh run watch                                # publishes rootfast.sqlite.gz + parquet + manifest
 ```
