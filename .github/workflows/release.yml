@@ -8,7 +8,8 @@ name: Dataset release
 # tab (workflow_dispatch) with a tag input.
 #
 # Requires one repository secret:
-#   CLOUDFLARE_API_TOKEN   a token with D1 read on the rootfast database
+#   CLOUDFLARE_API_TOKEN   a token with D1 Edit (the export locks the database
+#                          while it runs, so D1 Read is refused)
 # Optionally set the CLOUDFLARE_ACCOUNT_ID repo variable if the token maps to
 # more than one account.
 
@@ -36,7 +37,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
           cache-dependency-path: api/package-lock.json
       - run: npm ci
