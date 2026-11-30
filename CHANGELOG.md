@@ -14,6 +14,13 @@ Dataset releases are tagged `data-vYYYY.MM` and listed on the
 ## 2026-11-30
 
 ### API
+- **Changed** plant listings return at most 1,000 rows per call, in every
+  format: `/v1/plants` (was default 5,000, max 10,000), state and ZIP plants
+  (max was 10,000), state endemics (max was 5,000) and every
+  `format=csv|ndjson` export (was 10,000). **A call that used to return more
+  now returns one page**: follow `paging.has_more` / the `Link` header, or
+  take the whole dataset from the first release, `data-v2026.05`, on the
+  Releases page. `/v1/counties` (3,230 rows) still allows 5,000.
 - **Fixed** the `family` filter read the whole plant catalogue (27,678 rows)
   on every call, because a `LIKE` cannot use the index on `family`. It now
   also carries an index range on the capitalised leading letters. Results are

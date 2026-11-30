@@ -39,7 +39,7 @@ import {
   Meter, meteredDb, canonicalKey, clientBucket, parseBudget, budgetSpent, rowsToday,
   currentUsage, countRequest, syncUsage, syncDue, rollDay, reserveRows, budgetBusy,
   secondsUntilUtcMidnight, readStored, writeStored, worthStoring, storeCandidate,
-  BULK_MAX_ROWS, RESERVE_ROWS, RESERVE_ROWS_FINDER, type StoredResponse,
+  BULK_MAX_ROWS, PAGE_MAX_ROWS, RESERVE_ROWS, RESERVE_ROWS_FINDER, type StoredResponse,
 } from "./guard";
 
 /** Bump when a response shape or query result changes without a new dataset
@@ -1078,12 +1078,12 @@ async function listPlants(env: Env, url: URL): Promise<Response> {
   const f = buildFilters(url.searchParams);
   if ("error" in f) return badRequest(f.error);
 
-  // Bulk downloads (CSV/NDJSON) return up to BULK_MAX_ROWS per call and page
-  // with `offset`; JSON keeps its 5000/10000 pagination.
+  // Every format returns at most PAGE_MAX_ROWS per call and pages with
+  // `offset`. The full catalogue is a download, not an API call.
   const isBulk = format !== "json";
   const { limit, offset } = parsePaging(url, {
-    defaultLimit: isBulk ? BULK_MAX_ROWS : 5000,
-    maxLimit:     isBulk ? BULK_MAX_ROWS : 10000,
+    defaultLimit: PAGE_MAX_ROWS,
+    maxLimit:     PAGE_MAX_ROWS,
   });
 
   const charJoin = f.needsChars
@@ -1113,13 +1113,17 @@ async function listPlants(env: Env, url: URL): Promise<Response> {
     // sorting all of `plants`. The total is the highest rank — ranks are
     // dense, so that IS the accepted-taxa count, read as one index row and
     // always consistent with the rows returned.
+    // Dense ranks (1..N) also make `offset` a seek: rank > offset is the
+    // same page as OFFSET, without reading the rows skipped. Deep pages cost
+    // what the first page costs.
     const rows = await env.DB.prepare(
       `SELECT ${columns}
          FROM plant_name_rank r
          JOIN plants p ON p.id = r.plant_id
+        WHERE r.name_rank > ?
         ORDER BY r.name_rank
-        LIMIT ? OFFSET ?`
-    ).bind(limit, offset).all();
+        LIMIT ?`
+    ).bind(offset, limit).all();
     plants = (rows.results ?? []) as Record<string, unknown>[];
     total = (await env.DB.prepare(
       "SELECT MAX(name_rank) AS n FROM plant_name_rank"
@@ -1494,7 +1498,7 @@ async function plantsByCounty(env: Env, fips: string, url: URL): Promise<Respons
   const isBulk = format !== "json";
   const { limit, offset } = parsePaging(url, {
     defaultLimit: isBulk ? BULK_MAX_ROWS : 50,
-    maxLimit:     isBulk ? BULK_MAX_ROWS : 1000,
+    maxLimit:     PAGE_MAX_ROWS,
   });
   const sortClause = parseSortCounty(url);
   if ("error" in sortClause) return badRequest(sortClause.error);
@@ -1790,7 +1794,7 @@ async function plantsByState(env: Env, code: string, url: URL): Promise<Response
   const isBulk = format !== "json";
   const { limit, offset } = parsePaging(url, {
     defaultLimit: isBulk ? BULK_MAX_ROWS : 50,
-    maxLimit:     isBulk ? BULK_MAX_ROWS : 10000,
+    maxLimit:     PAGE_MAX_ROWS,
   });
   const sortClause = parseSortState(url);
   if ("error" in sortClause) return badRequest(sortClause.error);
@@ -2234,7 +2238,7 @@ async function plantsByZip(env: Env, raw: string, url: URL): Promise<Response> {
   const isBulk = format !== "json";
   const { limit, offset } = parsePaging(url, {
     defaultLimit: isBulk ? BULK_MAX_ROWS : 50,
-    maxLimit:     isBulk ? BULK_MAX_ROWS : 10000,
+    maxLimit:     PAGE_MAX_ROWS,
   });
 
   const charJoin = f.needsChars
@@ -2389,7 +2393,7 @@ async function endemicTaxaByState(env: Env, code: string, url: URL): Promise<Res
   ).bind(sc).first();
   if (!state) return notFound(`No state with code "${sc}".`);
 
-  const { limit, offset } = parsePaging(url, { defaultLimit: 50, maxLimit: 5000 });
+  const { limit, offset } = parsePaging(url, { defaultLimit: 50, maxLimit: PAGE_MAX_ROWS });
 
   // Reads the precomputed plant_endemic_state (migration 006), which already
   // holds accepted-only endemics — no scan of plant_county_distribution.

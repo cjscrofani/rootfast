@@ -73,11 +73,14 @@ export const STORE_MAX_KEY_CHARS = 512;
 /** One insert in this many also trims the store. */
 const STORE_TRIM_EVERY = 25;
 
-/** Largest CSV / NDJSON export served by one request. Bigger pulls page with
- *  `offset`, or use the dataset release (one download, no API calls).
+/** Most rows one request returns from a plant listing, in any format. The
+ *  whole dataset is one download on the Releases page, so the API no longer
+ *  serves large slices of it: anything bigger pages with `offset`.
  *  (Lives here, not in index.ts: the Workers runtime rejects an entry module
  *  that exports a bare number.) */
-export const BULK_MAX_ROWS = 10_000;
+export const PAGE_MAX_ROWS = 1_000;
+/** Largest CSV / NDJSON export served by one request: the same cap. */
+export const BULK_MAX_ROWS = PAGE_MAX_ROWS;
 
 /* ----------------------------- time helpers ----------------------------- */
 

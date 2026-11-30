@@ -12,7 +12,8 @@
  */
 
 export const SITEMAP_ORIGIN = 'https://rootfast.org';
-export const PLANTS_PER_SITEMAP = 10000;
+/** Also the most rows the API returns per call (PAGE_MAX_ROWS in the API). */
+export const PLANTS_PER_SITEMAP = 1000;
 
 export function xmlEscape(s: string): string {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');

@@ -363,10 +363,10 @@ describe('summary-backed query helpers', () => {
 
   it('bulk responses say how many rows exist and where the next page is', () => {
     const url = new URL('https://api.rootfast.org/v1/plants?format=csv&family=Poaceae');
-    const h = bulkPagingHeaders({ url, total: 27678, limit: 10000, offset: 0 }, 10000);
+    const h = bulkPagingHeaders({ url, total: 27678, limit: 1000, offset: 0 }, 1000);
     expect(h['x-total-count']).toBe('27678');
-    expect(h['link']).toBe('<https://api.rootfast.org/v1/plants?format=csv&family=Poaceae&limit=10000&offset=10000>; rel="next"');
-    const last = bulkPagingHeaders({ url, total: 27678, limit: 10000, offset: 20000 }, 7678);
+    expect(h['link']).toBe('<https://api.rootfast.org/v1/plants?format=csv&family=Poaceae&limit=1000&offset=1000>; rel="next"');
+    const last = bulkPagingHeaders({ url, total: 27678, limit: 1000, offset: 27000 }, 678);
     expect(last['x-total-count']).toBe('27678');
     expect(last['link']).toBeUndefined();
     expect(bulkPagingHeaders(undefined, 5)).toEqual({});

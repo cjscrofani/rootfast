@@ -77,9 +77,11 @@ rejected the request. Answers served from the edge cache are not counted, and
 neither are the website's calls over its service binding. IPv6 clients are
 counted per /64. `POST` is accepted on `/v1/plants/search` only.
 
-Bulk exports return at most 10,000 rows per call (`BULK_MAX_ROWS`). The
-response carries `X-Total-Count` and, while rows remain, a
-`Link: <…>; rel="next"` header; or download the dataset release.
+Plant listings return at most 1,000 rows per call in every format
+(`PAGE_MAX_ROWS`); `/v1/counties`, a 3,230-row reference table, allows 5,000.
+CSV / NDJSON responses carry `X-Total-Count` and, while rows remain, a
+`Link: <…>; rel="next"` header. The whole dataset is a download on the
+Releases page, not an API call.
 
 These per-IP limits bound one client. They do nothing about traffic spread
 over many addresses, and the website's own calls are not limited here at all:
