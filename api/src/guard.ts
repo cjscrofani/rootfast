@@ -26,11 +26,16 @@
  *  run outside the Worker (wrangler, the dashboard console). */
 export const DEFAULT_DAILY_ROWS_BUDGET = 4_000_000;
 
-/** An isolate reports its usage after reading this many rows ... */
-export const FLUSH_ROWS = 50_000;
-/** ... or after this long, whichever comes first. Each report that carries
- *  rows is one row WRITTEN (Workers Free allows 100,000 a day), so this is
- *  deliberately slow: one isolate can write at most 720 times a day. */
+/** An isolate reports its usage, right after the response, once it has read
+ *  this many unreported rows. Kept small on purpose: most isolates serve a
+ *  request or two and are then discarded, and whatever they had not reported
+ *  is lost to the ledger. At 50,000 the ledger ran about 0.6M rows a day
+ *  behind D1's own figure (Nov 2026). Each report is one row WRITTEN (Workers
+ *  Free allows 100,000 a day); the budget bounds them: 4,000,000 / 250 =
+ *  16,000 reports a day at most. */
+export const FLUSH_ROWS = 250;
+/** Smaller remainders are reported after this long, on the isolate's next
+ *  request. */
 export const FLUSH_MS = 120_000;
 /** Once the budget is spent there is little left to learn: check back rarely. */
 export const FLUSH_MS_SPENT = 5 * 60_000;

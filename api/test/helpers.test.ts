@@ -27,7 +27,17 @@ describe('buildFilters', () => {
     const f = filters('family=Rosaceae');
     if ('error' in f) throw new Error(f.error);
     expect(f.where).toContain('p.family LIKE ?');
-    expect(f.binds).toEqual(['Rosaceae%']);
+    expect(f.binds).toEqual(['Rosaceae', 'Rosaceae\uffff', 'Rosaceae%']);
+  });
+
+  it('family adds an index range on the capitalised leading letters', () => {
+    const f = filters('family=aSTERaceae bercht');
+    if ('error' in f) throw new Error(f.error);
+    expect(f.where).toEqual(['p.family >= ? AND p.family < ?', 'p.family LIKE ?']);
+    expect(f.binds).toEqual(['Asteraceae', 'Asteraceae\uffff', 'aSTERaceae bercht%']);
+    const g = filters('family=1abc');
+    if ('error' in g) throw new Error(g.error);
+    expect(g.where).toEqual(['p.family LIKE ?']);
   });
 
   it('strips % and _ from the family value so users cannot inject LIKE wildcards', () => {
@@ -37,7 +47,7 @@ describe('buildFilters', () => {
     sp.set('family', 'Ros%ac_eae');
     const f = buildFilters(sp);
     if ('error' in f) throw new Error(f.error);
-    expect(f.binds).toEqual(['Rosaceae%']);
+    expect(f.binds).toEqual(['Rosaceae', 'Rosaceae\uffff', 'Rosaceae%']);
   });
 
   it('binds injection-looking values as parameters, never into the SQL text', () => {
