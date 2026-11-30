@@ -5,8 +5,9 @@ is broken).
 Usage:
     /usr/bin/python3 api/scripts/d1_import.py <path/to/data.sql>
 
-Reads the OAuth token from ~/Library/Preferences/.wrangler/config/default.toml
-and the database id from api/wrangler.toml.
+Reads the OAuth token from ~/Library/Preferences/.wrangler/config/default.toml,
+the database id from api/wrangler.toml, and the account id from the
+CLOUDFLARE_ACCOUNT_ID environment variable.
 """
 
 from __future__ import annotations
@@ -25,7 +26,9 @@ from pathlib import Path
 API_ROOT = Path(__file__).resolve().parent.parent
 WRANGLER_TOML = API_ROOT / "wrangler.toml"
 WRANGLER_AUTH = Path.home() / "Library/Preferences/.wrangler/config/default.toml"
-ACCOUNT_ID = "e38f0657c24eb89e672015c02cfa8df8"
+ACCOUNT_ID = os.environ.get("CLOUDFLARE_ACCOUNT_ID") or sys.exit(
+    "Set CLOUDFLARE_ACCOUNT_ID (npx wrangler whoami prints it)."
+)
 CF_API = "https://api.cloudflare.com/client/v4"
 
 
