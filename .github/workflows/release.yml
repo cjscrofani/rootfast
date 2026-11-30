@@ -52,14 +52,23 @@ jobs:
         # The database has an FTS5 table. The standard export refuses those;
         # `--compatibility sqlite3_cli_only` (wrangler 4.169+) dumps them in
         # sqlite3 .dump form, which is what the next step feeds to sqlite3.
-        run: npx --yes wrangler@4.169.1 d1 export rootfast --remote --compatibility sqlite3_cli_only --output ../rootfast.sql
-
-      - name: Rebuild rootfast.db
-        run: sqlite3 rootfast.db < rootfast.sql
+        # wrangler prints a one-hour download link for the dump; keep it out
+        # of the public run log.
+        shell: bash
+        run: |
+          npx --yes wrangler@4.169.1 d1 export rootfast --remote \
+            --compatibility sqlite3_cli_only --output ../rootfast.sql 2>&1 \
+            | grep -v 'cloudflarestorage\.com'
+          test -s ../rootfast.sql
 
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+
+      # Not `sqlite3 rootfast.db < rootfast.sql`: the dump uses unistr(), which
+      # the runner's sqlite3 is too old to know. See the script.
+      - name: Rebuild rootfast.db
+        run: python api/scripts/load_dump.py rootfast.sql rootfast.db
       - run: pip install pandas pyarrow
 
       - name: Package release artifacts
