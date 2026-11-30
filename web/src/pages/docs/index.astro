@@ -98,7 +98,7 @@ const endpoints: Endpoint[] = [
     method: 'GET',
     path: '/v1/plants?{filters}&format={json|csv|ndjson}',
     short: 'Flat catalogue',
-    desc: 'Every taxon in the catalogue as a flat list, one row per plant — no county aggregation. Accepts the filter parameters under §F (except `nativity`, which requires a distribution join). Use `format=csv` or `format=ndjson` to download in bulk; the response is sent as an attachment with a `rootfast-plants.csv` filename. JSON pagination defaults to 5000 (max 10000); bulk downloads return up to 10000 per call (page with `offset`).',
+    desc: 'Every taxon in the catalogue as a flat list, one row per plant — no county aggregation. Accepts the filter parameters under §F (except `nativity`, which requires a distribution join). Use `format=csv` or `format=ndjson` for spreadsheet or pipeline output; the response is sent as an attachment with a `rootfast-plants.csv` filename. Every format returns at most 1000 rows per call (page with `offset`). For the whole catalogue, download a dataset release.',
     example: {
       url: `${API_BASE}/v1/plants?family=Pinaceae&limit=2`,
       sample: `{
@@ -335,7 +335,7 @@ const endpoints: Endpoint[] = [
     method: 'GET',
     path: '/v1/states/{state_code}/plants?limit&offset&{filters}',
     short: 'Plants in a state',
-    desc: 'Every taxon in the state, aggregated across counties. county_count is how many counties the taxon appears in; native_counties / introduced_counties / both_counties give the breakdown. nativity is the state-level rollup: "Native" if no introduced records, "Introduced" if no native records, "Both" if mixed or any county records "Both". Paginated (default limit 5000, max 10000) and accepts the filter parameters under §F.',
+    desc: 'Every taxon in the state, aggregated across counties. county_count is how many counties the taxon appears in; native_counties / introduced_counties / both_counties give the breakdown. nativity is the state-level rollup: "Native" if no introduced records, "Introduced" if no native records, "Both" if mixed or any county records "Both". Paginated (default limit 50, max 1000) and accepts the filter parameters under §F.',
     example: {
       url: `${API_BASE}/v1/states/MT/plants`,
       sample: `{
@@ -346,7 +346,7 @@ const endpoints: Endpoint[] = [
     "country": "US"
   },
   "counts": { "taxa": 3215, "counties": 56 },
-  "paging": { "limit": 5000, "offset": 0, "count": 3215, "has_more": false },
+  "paging": { "limit": 50, "offset": 0, "count": 3215, "has_more": true },
   "plants": [
     {
       "usda_symbol": "PIPO",
@@ -729,21 +729,27 @@ const endpoints: Endpoint[] = [
           <p class="label flex items-baseline gap-3"><span>§B</span><span>Bulk download</span></p>
           <h2 class="mt-3 font-serif text-2xl text-ink">Take the data.</h2>
           <p class="mt-3 max-w-prose text-ink-2 leading-relaxed">
+            <strong class="text-ink">For the whole dataset, download a
+            <a href="https://github.com/cjscrofani/rootfast/releases" class="link-hover text-ink">release</a>:</strong>
+            one SQLite file or a set of Parquet files, with checksums. The API
+            is for look-ups and filtered slices; it returns at most 1 000
+            plant rows per call.
+          </p>
+          <p class="mt-3 max-w-prose text-ink-2 leading-relaxed">
             The list endpoints accept <code>?format=csv</code> or
             <code>?format=ndjson</code> for archival / spreadsheet / pipeline
-            use. The response is sent as an attachment with a sensible
+            output of a filtered slice. The response is sent as an attachment with a sensible
             filename; <code>Content-Type</code> is set to
             <code>text/csv</code> or <code>application/x-ndjson</code> as
-            appropriate. A bulk call returns at most 10 000 rows: the
+            appropriate. A call returns at most 1 000 rows: the
             <code>X-Total-Count</code> header gives the full count and a
             <code>Link: &lt;…&gt;; rel="next"</code> header gives the next
             page while rows remain. Apply filters under §F to scope the
-            result, or take the whole dataset in one download from a
-            <a href="https://github.com/cjscrofani/rootfast/releases" class="link-hover text-ink">release</a>.
+            result.
           </p>
-          <p class="label mt-8 mb-3">Endpoints that support bulk</p>
+          <p class="label mt-8 mb-3">Endpoints that support CSV / NDJSON</p>
           <ul class="space-y-1 text-sm text-ink-2 mt-3">
-            <li>· <code>/v1/plants</code> — flat catalogue dump</li>
+            <li>· <code>/v1/plants</code> — flat catalogue, filtered</li>
             <li>· <code>/v1/counties</code> — every US county <span class="text-ink-3">(also accepts <code>format=geojson</code> — see below)</span></li>
             <li>· <code>/v1/states/{`{code}`}/plants</code> — one state's taxa</li>
             <li>· <code>/v1/counties/{`{fips}`}/plants</code> — one county's taxa</li>
@@ -769,10 +775,13 @@ fetch('https://api.rootfast.org/v1/counties?state=RI&format=geojson')
   .then(fc => L.geoJSON(fc).addTo(map));`}</pre>
 
           <p class="label mt-8 mb-3">Examples</p>
-          <pre class="rf-pre">{`# First 10,000 taxa as CSV (follow the Link header for the rest)
-curl -O 'https://api.rootfast.org/v1/plants?format=csv'
+          <pre class="rf-pre">{`# The whole dataset: one file from the latest release
+curl -LO 'https://github.com/cjscrofani/rootfast/releases/latest/download/rootfast.sqlite.gz'
 
-# All MT plants as NDJSON (one JSON object per line)
+# Montana oaks as CSV
+curl -O 'https://api.rootfast.org/v1/states/MT/plants?genus=Quercus&format=csv'
+
+# First 1,000 MT plants as NDJSON (follow the Link header for the rest)
 curl 'https://api.rootfast.org/v1/states/MT/plants?format=ndjson' \\
   > mt-plants.ndjson
 
@@ -979,7 +988,7 @@ curl -sI -H "If-None-Match: $ETAG" \\
 
           <dl class="mt-5 field-grid">
             <dt>Default (most endpoints)</dt><dd><span class="mono">60 req / 60 s / IP</span> — ≈ 1 request/second sustained.</dd>
-            <dt>Bulk export (<span class="mono">?format=csv</span> or <span class="mono">?format=ndjson</span>)</dt><dd><span class="mono">2 req / 60 s / IP</span> — up to 10,000 rows per call; for everything, download a <a href="https://github.com/cjscrofani/rootfast/releases" class="link-hover text-ink">dataset release</a>.</dd>
+            <dt>Bulk export (<span class="mono">?format=csv</span> or <span class="mono">?format=ndjson</span>)</dt><dd><span class="mono">2 req / 60 s / IP</span> — up to 1,000 rows per call; for everything, download a <a href="https://github.com/cjscrofani/rootfast/releases" class="link-hover text-ink">dataset release</a>.</dd>
             <dt>Search (<span class="mono">/v1/search</span>)</dt><dd><span class="mono">30 req / 60 s / IP</span> — debounce live-search UIs.</dd>
             <dt>Plant finder (<span class="mono">POST /v1/plants/search</span>)</dt><dd><span class="mono">2 req / 60 s / IP</span> — it aggregates whole states and is never cached.</dd>
             <dt><span class="mono">/healthz</span>, <span class="mono">/v1/openapi.json</span>, <span class="mono">/v1/docs</span></dt><dd><em>No limit.</em> Cheap and frequently polled.</dd>

@@ -91,8 +91,9 @@ export const OPENAPI_SPEC = {
         description:
           "Paginated taxa list with the full §F filter set (family, growth habit, drought, shade, " +
           "min/max temperature, county-count rarity, etc.). Set `format=csv` or `format=ndjson` for " +
-          "bulk export (up to 10,000 rows per call in those modes; `X-Total-Count` gives the full count " +
-          "and a `Link: <…>; rel=\"next\"` header the next page).",
+          "CSV or NDJSON output. Every format returns at most 1,000 rows per call; `X-Total-Count` gives " +
+          "the full count and a `Link: <…>; rel=\"next\"` header the next page. For the whole dataset, " +
+          "download a release: https://github.com/cjscrofani/rootfast/releases",
         parameters: [
           { $ref: "#/components/parameters/limit" },
           { $ref: "#/components/parameters/offset" },
@@ -771,8 +772,8 @@ export const OPENAPI_SPEC = {
     parameters: {
       limit: {
         name: "limit", in: "query",
-        description: "Page size. JSON defaults and maxima vary by listing (plants 5,000 / 10,000; state and ZIP plants 50 / 10,000; county plants 50 / 1,000; counties 500 / 5,000). csv/ndjson: default and max 10,000.",
-        schema: { type: "integer", minimum: 1, maximum: 10000 },
+        description: "Page size. Plant listings return at most 1,000 rows per call in every format (JSON default 50; `/v1/plants` and csv/ndjson default 1,000). `/v1/counties` is a small reference table: default 500, max 5,000.",
+        schema: { type: "integer", minimum: 1, maximum: 5000 },
       },
       offset: {
         name: "offset", in: "query",
