@@ -11,7 +11,18 @@ listed here.
 Dataset releases are tagged `data-vYYYY.MM` and listed on the
 [Releases](https://github.com/cjscrofani/rootfast/releases) page.
 
-## Unreleased — not yet deployed; see `docs/ROLLOUT.md` for the apply order
+## 2026-11-30
+
+### API
+- **Fixed** the `family` filter read the whole plant catalogue (27,678 rows)
+  on every call, because a `LIKE` cannot use the index on `family`. It now
+  also carries an index range on the capitalised leading letters. Results are
+  unchanged; a family listing reads about as many rows as the family has taxa.
+- **Fixed** the daily allowance undercounted: an isolate reported its usage
+  only after 50,000 rows, and most were discarded first. It now reports after
+  250 rows, so `usage` on `/healthz` tracks the database's own figure.
+
+## 2026-11-26 — API 1.2.0, schema 008
 
 ### API
 - **Added** `GET /v1/zip/{zip}` — a ZIP resolves to the county or counties it

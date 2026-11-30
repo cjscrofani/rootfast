@@ -1,13 +1,15 @@
 # rootfast — notes for Claude Code
 
-## ⚠️ PENDING ROLLOUT — read `docs/ROLLOUT.md` before doing anything else
+## Open item
 
-As of 2026-10-07 there is uncommitted, tested work on `feat/d1-summaries` that
-production does not have yet (migrations 006–008, ZIP endpoints, /healthz
-provenance, D1 cost guards, docs consistency pass). The order matters: commit → D1 → Worker →
-web rebuild → first dataset release. `docs/ROLLOUT.md` has the exact commands
-and verification steps. Start every session by checking whether it is done,
-and remove this block once it is.
+The first dataset release has not been published (the `CLOUDFLARE_API_TOKEN`
+repository secret does not exist yet); see `docs/ROLLOUT.md`. That file also
+records how the 2026-11 rollout went and which Cloudflare zone rules exist.
+
+## Cost
+
+The project must run inside Cloudflare's free limits. Before deploying any new
+or changed query, check its `rows_read` (see "Cost guards" in `api/README.md`).
 
 ## Project shape
 

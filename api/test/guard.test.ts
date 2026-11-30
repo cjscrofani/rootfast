@@ -348,7 +348,7 @@ describe('summary-backed query helpers', () => {
     const f = buildFilters(new URLSearchParams('nativity=Native,Both&family=Rosaceae'), { deferNativity: true });
     if ('error' in f) throw new Error(f.error);
     expect(f.nativity).toEqual(['Native', 'Both']);
-    expect(f.where).toEqual(['p.family LIKE ?']);
+    expect(f.where).toEqual(['p.family >= ? AND p.family < ?', 'p.family LIKE ?']);
     const bad = buildFilters(new URLSearchParams('nativity=Alien'), { deferNativity: true });
     expect('error' in bad && bad.error).toMatch(/nativity/);
   });

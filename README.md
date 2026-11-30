@@ -25,11 +25,6 @@ infrastructure into one queryable surface so downstream tools don't have to.
 Everything is public domain or CC0. No keys, no commercial gating, no terms
 beyond attribution.
 
-> **Maintainer note (2026-11-25):** the ZIP endpoints, migrations 006–008, the
-> `/healthz` provenance fields below and the D1 cost guards are built but not
-> yet rolled out to production. Apply order and commands:
-> [`docs/ROLLOUT.md`](docs/ROLLOUT.md).
-
 ## Status
 
 | Metric | Value |

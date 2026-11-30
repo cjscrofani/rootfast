@@ -100,7 +100,7 @@ inside a Worker can cap how often it is invoked) and 10 ms CPU per request.
 | Edge cache | `fetch()` stores cacheable answers with the Cache API (Cloudflare does not cache a Worker's own output otherwise). Per location. |
 | Cache keys | Built from the path and only the query parameters a handler reads, so `?x=123` cannot force a recomputation. |
 | Response store | Answers that cost 2,000+ rows and are cacheable for a day or more are kept in the `response_cache` table (global) and served for one row. Trimmed to about 1,000 entries (at most ~64 MB). It never expires entries itself: it is cleared by `populate_summaries.sql` and retired by a version bump. |
-| Daily budget | Every query's `rows_read` is added to `usage_daily` (reported per isolate every 50,000 rows or 2 minutes). Each request sets 60,000 rows aside before it runs (500,000 for the plant finder), so a burst cannot overshoot; a request refused only because of that gets `503 busy` with `Retry-After: 5`. At `DAILY_ROWS_BUDGET` (default 4,000,000) the API serves edge-cached and stored answers only and returns 503 `daily_budget_exhausted` for the rest until 00:00 UTC. |
+| Daily budget | Every query's `rows_read` is added to `usage_daily` (reported per isolate after every 250 rows, or 2 minutes for smaller remainders). Each request sets 60,000 rows aside before it runs (500,000 for the plant finder), so a burst cannot overshoot; a request refused only because of that gets `503 busy` with `Retry-After: 5`. At `DAILY_ROWS_BUDGET` (default 4,000,000) the API serves edge-cached and stored answers only and returns 503 `daily_budget_exhausted` for the rest until 00:00 UTC. |
 
 The budget counts the Worker's own queries only. Anything run with wrangler
 or in the dashboard, and the release export, is not counted — that is what
@@ -116,7 +116,7 @@ npx wrangler d1 insights rootfast --sort-by reads --sort-type sum --timePeriod 1
 
 When adding an endpoint, check its `rows_read` (`wrangler d1 execute ... --json`
 prints it under `meta`) before deploying: a query that scans `plants` costs
-27,678 rows and one that scans `plant_county_distribution` costs 2.5 million.
+27,678 rows (a `LIKE` on an indexed column still scans — see the `family` filter) and one that scans `plant_county_distribution` costs 2.5 million.
 
 ## Build & push flow
 

@@ -474,7 +474,7 @@ async function enforceRateLimit(
   // Those calls are not limited here, because they would all share one
   // bucket and starve each other. NOTE: that leaves the website's traffic
   // bounded only by the daily row budget unless a rate-limit / challenge
-  // rule exists on the rootfast.org zone (see docs/ROLLOUT.md).
+  // rule exists on the rootfast.org zone (two do: see docs/ROLLOUT.md).
   const ip = req.headers.get("cf-connecting-ip");
   if (!ip) return null;
   const client = clientBucket(ip);
@@ -657,8 +657,21 @@ export function buildFilters(
 
   // Plant-level
   if (v("family")) {
+    const prefix = v("family")!.replace(/[%_]/g, "");
+    // LIKE alone cannot use idx_plants_family (it is case-insensitive, the
+    // index is not), so it scanned all 27,678 plants per query. Every stored
+    // family starts with one capitalised word ("Asteraceae Bercht. & J.
+    // Presl"), so the leading letters of the prefix, capitalised the same
+    // way, give an index range that contains every LIKE match. The LIKE stays
+    // and decides the result; the range only narrows what is read.
+    const lead = /^[A-Za-z]+/.exec(prefix)?.[0];
+    if (lead) {
+      const lo = lead[0]!.toUpperCase() + lead.slice(1).toLowerCase();
+      ctx.where.push(`p.family >= ? AND p.family < ?`);
+      ctx.binds.push(lo, lo + "\uffff");
+    }
     ctx.where.push(`p.family LIKE ?`);
-    ctx.binds.push(v("family")!.replace(/[%_]/g, "") + "%");
+    ctx.binds.push(prefix + "%");
   }
   if (v("genus")) {
     ctx.where.push(`p.genus = ?`);
