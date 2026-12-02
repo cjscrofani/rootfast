@@ -36,11 +36,11 @@ migrations_dir = "schema"
 DATASET_VERSION = "2026.05"
 
 # Rows the API may read from D1 per UTC day. The Workers Free plan allows
-# 5,000,000; 4,000,000 leaves a margin for usage other isolates have not
-# reported yet and for queries run outside the Worker. Once spent, the API
-# serves cached answers only and returns 503 `daily_budget_exhausted` for the
-# rest until 00:00 UTC (see src/guard.ts). "0" disables the budget.
-DAILY_ROWS_BUDGET = "4000000"
+# 5,000,000; 3,500,000 leaves a margin for usage the ledger does not see
+# (isolates discarded before reporting, queries run outside the Worker).
+# Once spent, the API serves cached answers only and returns 503
+# `daily_budget_exhausted` for the rest until 00:00 UTC (see src/guard.ts). "0" disables the budget.
+DAILY_ROWS_BUDGET = "3500000"
 
 # --- Rate limiting (per-client-IP) -----------------------------------------
 # Three Cloudflare-native rate-limit bindings, keyed by request IP. The 60s

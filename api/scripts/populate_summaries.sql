@@ -1,11 +1,10 @@
--- Refill the precomputed summary tables (schema/006_summaries.sql and
--- schema/008_read_cost.sql) from the current base data. Idempotent: clears
--- then repopulates, so it is safe to run after every data load and to re-run
--- against D1. Requires migrations 006 AND 008.
+-- Refill the precomputed summary tables (schema/006, 008 and 009) from the
+-- current base data. Idempotent: clears then repopulates, so it is safe to
+-- run after every data load and to re-run against D1. Requires migrations 006, 008 AND 009.
 --
 -- Used by:
 --   * api/scripts/build.py — after merging source data, before dumping.
---   * production D1, once after applying 006-008 and again after any reload:
+--   * production D1, once after applying 006-009 and again after any reload:
 --       wrangler d1 execute rootfast --remote --file api/scripts/populate_summaries.sql
 --
 -- After running it against D1, bump DATASET_VERSION (or CACHE_EPOCH in
@@ -336,6 +335,24 @@ INSERT INTO plant_range_summary (plant_id, county_count)
 SELECT plant_id, COUNT(*)
   FROM plant_county_distribution
  GROUP BY plant_id;
+
+-- Migration 009: each plant's county list as one row (see schema/009).
+-- Split by plant id so no single statement runs long on D1.
+DELETE FROM plant_county_list;
+INSERT INTO plant_county_list (plant_id, counties) SELECT pcd.plant_id, group_concat(pcd.county_fips || substr(pcd.nativity, 1, 1), ',' ORDER BY c.state_code, c.county_name, pcd.county_fips) FROM plant_county_distribution pcd JOIN counties c ON c.county_fips = pcd.county_fips WHERE pcd.plant_id >= 0 AND pcd.plant_id < 3000 GROUP BY pcd.plant_id;
+INSERT INTO plant_county_list (plant_id, counties) SELECT pcd.plant_id, group_concat(pcd.county_fips || substr(pcd.nativity, 1, 1), ',' ORDER BY c.state_code, c.county_name, pcd.county_fips) FROM plant_county_distribution pcd JOIN counties c ON c.county_fips = pcd.county_fips WHERE pcd.plant_id >= 3000 AND pcd.plant_id < 6000 GROUP BY pcd.plant_id;
+INSERT INTO plant_county_list (plant_id, counties) SELECT pcd.plant_id, group_concat(pcd.county_fips || substr(pcd.nativity, 1, 1), ',' ORDER BY c.state_code, c.county_name, pcd.county_fips) FROM plant_county_distribution pcd JOIN counties c ON c.county_fips = pcd.county_fips WHERE pcd.plant_id >= 6000 AND pcd.plant_id < 9000 GROUP BY pcd.plant_id;
+INSERT INTO plant_county_list (plant_id, counties) SELECT pcd.plant_id, group_concat(pcd.county_fips || substr(pcd.nativity, 1, 1), ',' ORDER BY c.state_code, c.county_name, pcd.county_fips) FROM plant_county_distribution pcd JOIN counties c ON c.county_fips = pcd.county_fips WHERE pcd.plant_id >= 9000 AND pcd.plant_id < 12000 GROUP BY pcd.plant_id;
+INSERT INTO plant_county_list (plant_id, counties) SELECT pcd.plant_id, group_concat(pcd.county_fips || substr(pcd.nativity, 1, 1), ',' ORDER BY c.state_code, c.county_name, pcd.county_fips) FROM plant_county_distribution pcd JOIN counties c ON c.county_fips = pcd.county_fips WHERE pcd.plant_id >= 12000 AND pcd.plant_id < 15000 GROUP BY pcd.plant_id;
+INSERT INTO plant_county_list (plant_id, counties) SELECT pcd.plant_id, group_concat(pcd.county_fips || substr(pcd.nativity, 1, 1), ',' ORDER BY c.state_code, c.county_name, pcd.county_fips) FROM plant_county_distribution pcd JOIN counties c ON c.county_fips = pcd.county_fips WHERE pcd.plant_id >= 15000 AND pcd.plant_id < 18000 GROUP BY pcd.plant_id;
+INSERT INTO plant_county_list (plant_id, counties) SELECT pcd.plant_id, group_concat(pcd.county_fips || substr(pcd.nativity, 1, 1), ',' ORDER BY c.state_code, c.county_name, pcd.county_fips) FROM plant_county_distribution pcd JOIN counties c ON c.county_fips = pcd.county_fips WHERE pcd.plant_id >= 18000 AND pcd.plant_id < 21000 GROUP BY pcd.plant_id;
+INSERT INTO plant_county_list (plant_id, counties) SELECT pcd.plant_id, group_concat(pcd.county_fips || substr(pcd.nativity, 1, 1), ',' ORDER BY c.state_code, c.county_name, pcd.county_fips) FROM plant_county_distribution pcd JOIN counties c ON c.county_fips = pcd.county_fips WHERE pcd.plant_id >= 21000 AND pcd.plant_id < 24000 GROUP BY pcd.plant_id;
+INSERT INTO plant_county_list (plant_id, counties) SELECT pcd.plant_id, group_concat(pcd.county_fips || substr(pcd.nativity, 1, 1), ',' ORDER BY c.state_code, c.county_name, pcd.county_fips) FROM plant_county_distribution pcd JOIN counties c ON c.county_fips = pcd.county_fips WHERE pcd.plant_id >= 24000 AND pcd.plant_id < 27000 GROUP BY pcd.plant_id;
+INSERT INTO plant_county_list (plant_id, counties) SELECT pcd.plant_id, group_concat(pcd.county_fips || substr(pcd.nativity, 1, 1), ',' ORDER BY c.state_code, c.county_name, pcd.county_fips) FROM plant_county_distribution pcd JOIN counties c ON c.county_fips = pcd.county_fips WHERE pcd.plant_id >= 27000 GROUP BY pcd.plant_id;
+
+DELETE FROM county_name_index;
+INSERT INTO county_name_index (id, body)
+SELECT 1, json_group_object(county_fips, json_array(county_name, state_code)) FROM counties;
 
 -- The base data changed, so every stored answer is stale.
 DELETE FROM response_cache;

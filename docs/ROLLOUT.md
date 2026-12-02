@@ -1,22 +1,17 @@
 # Operations notes
 
 Migrations 006–008, the cost guards and the service binding are live (schema
-`008`, API `1.2.0`). What the guards do is described under "Cost guards" in
-`api/README.md`. Traffic rules for crawlers are managed in the Cloudflare
+`008`, API `1.2.0`). Migration 009 is applied as described in `api/README.md`.
+What the guards do is described under "Cost guards" in `api/README.md`. Traffic rules for crawlers are managed in the Cloudflare
 dashboard, not in this repo.
 
-## Publish the first dataset snapshot (not done yet)
+## Publish a dataset snapshot
 
-The 503 message, `robots.txt` and the docs all point people to the Releases
-page, which is empty until this runs. The release workflow has never run: the
-`CLOUDFLARE_API_TOKEN` repo secret does not exist (`gh secret list` is
-empty). Create a token with D1 Edit (the export locks the database while it runs,
-so a read token is refused), then:
+`data-v2026.05` is published. For a new dataset version (the repo secrets
+`CLOUDFLARE_API_TOKEN`, with D1 Edit, and `CLOUDFLARE_ACCOUNT_ID` are set):
 
 ```bash
-gh secret set CLOUDFLARE_API_TOKEN          # paste token
-gh secret set CLOUDFLARE_ACCOUNT_ID         # npx wrangler whoami prints it
-git tag data-v2026.05 && git push origin data-v2026.05
+git tag data-vYYYY.MM && git push origin data-vYYYY.MM
 gh run watch                                # publishes rootfast.sqlite.gz + parquet + manifest
 ```
 

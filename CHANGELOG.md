@@ -11,6 +11,15 @@ listed here.
 Dataset releases are tagged `data-vYYYY.MM` and listed on the
 [Releases](https://github.com/cjscrofani/rootfast/releases) page.
 
+## 2026-12-02
+
+### API
+- **Changed** plant detail (`/v1/plants/{symbol}`) builds its `counties` list
+  from a precomputed table (schema `009`): two rows read instead of about two
+  per county. The response is unchanged.
+- **Changed** the default daily allowance is now 3,500,000 rows (was
+  4,000,000).
+
 ## 2026-11-30
 
 ### API
