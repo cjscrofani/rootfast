@@ -38,7 +38,7 @@ export const FALLBACK_STATS: DatasetStats = {
   zipCounties: 33_478,
   datasetVersion: '2026.05',
   datasetDate: '2026-05-26',
-  schemaVersion: '008',
+  schemaVersion: '009',
   apiVersion: '1.2.0',
   usdaPulled: '2026-05-26',
   live: false,

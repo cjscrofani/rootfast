@@ -81,6 +81,9 @@ TABLE_ORDER = [
     "state_plants",
     "state_taxa_summary",
     "plant_range_summary",
+    # Migration 009 — plant county lists (also filled by populate_summaries).
+    "plant_county_list",
+    "county_name_index",
 ]
 
 

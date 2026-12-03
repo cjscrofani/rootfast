@@ -1,9 +1,6 @@
 # rootfast — notes for Claude Code
 
-## Open item
-
-The first dataset release has not been published (the `CLOUDFLARE_API_TOKEN`
-repository secret does not exist yet); see `docs/ROLLOUT.md`.
+## Public repository
 
 This repository is public. Keep Cloudflare account details (billing, plan,
 spend limits, traffic figures, zone rule expressions, account IDs) out of

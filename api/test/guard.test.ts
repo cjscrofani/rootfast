@@ -101,7 +101,7 @@ describe('clientBucket', () => {
 
 describe('parseBudget', () => {
   it('falls back to the default (80% of the free 5M rows/day)', () => {
-    expect(DEFAULT_DAILY_ROWS_BUDGET).toBe(4_000_000);
+    expect(DEFAULT_DAILY_ROWS_BUDGET).toBe(3_500_000);
     expect(parseBudget(undefined)).toBe(DEFAULT_DAILY_ROWS_BUDGET);
     expect(parseBudget('')).toBe(DEFAULT_DAILY_ROWS_BUDGET);
     expect(parseBudget('lots')).toBe(DEFAULT_DAILY_ROWS_BUDGET);

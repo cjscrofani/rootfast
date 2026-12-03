@@ -832,7 +832,7 @@ export const OPENAPI_SPEC = {
           ok:               { type: "boolean" },
           dataset_version:  { type: "string", example: "2026.05", description: "Date-based dataset tag (YYYY.MM), matching the `data-vYYYY.MM` release tags." },
           dataset_date:     { type: "string", nullable: true, example: "2026-05-26", description: "Date of the USDA PLANTS pull the loaded dataset was built from." },
-          schema_version:   { type: "string", nullable: true, example: "008" },
+          schema_version:   { type: "string", nullable: true, example: "009" },
           api_version:      { type: "string", example: "1.2.0", description: "This OpenAPI document's `info.version`." },
           sources: {
             type: "object",
@@ -863,7 +863,7 @@ export const OPENAPI_SPEC = {
             properties: {
               day:               { type: "string", example: "2026-11-25" },
               rows_read:         { type: "integer", example: 812344 },
-              daily_rows_budget: { type: "integer", nullable: true, example: 4000000, description: "Null when no budget is configured." },
+              daily_rows_budget: { type: "integer", nullable: true, example: 3500000, description: "Null when no budget is configured." },
               budget_exhausted:  { type: "boolean" },
               resets_in_seconds: { type: "integer", description: "Seconds until 00:00 UTC." },
             },

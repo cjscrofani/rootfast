@@ -67,7 +67,7 @@ interface RateLimitBinding {
 export interface Env {
   DB: D1Database;
   DATASET_VERSION: string;
-  /** Rows the API may read from D1 per UTC day. Unset → 4,000,000 (80% of
+  /** Rows the API may read from D1 per UTC day. Unset → 3,500,000 (70% of
    *  the Workers Free allowance). "0" disables the budget. */
   DAILY_ROWS_BUDGET?: string;
   RATELIMIT_DEFAULT: RateLimitBinding;
@@ -1022,6 +1022,76 @@ export function metaInt(meta: Map<string, string>, key: string): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
+export interface PlantCounty {
+  county_fips: string;
+  county_name: string;
+  state_code:  string;
+  nativity:    string;
+}
+
+type CountyNames = Record<string, [string, string]>;
+
+const NATIVITY_BY_INITIAL: Record<string, string> = { N: "Native", I: "Introduced", B: "Both" };
+
+/** Turn a `plant_county_list.counties` value (migration 009) into the plant
+ *  detail's `counties` array. Null when any token cannot be resolved, so the
+ *  caller falls back to the base tables rather than answer with a gap. */
+export function decodeCountyList(list: string, names: CountyNames): PlantCounty[] | null {
+  if (!list) return [];
+  const out: PlantCounty[] = [];
+  for (const tok of list.split(",")) {
+    const fips = tok.slice(0, 5);
+    const nativity = NATIVITY_BY_INITIAL[tok.slice(5)];
+    const name = names[fips];
+    if (tok.length !== 6 || !nativity || !name) return null;
+    out.push({ county_fips: fips, county_name: name[0], state_code: name[1], nativity });
+  }
+  return out;
+}
+
+/** `county_name_index` (one row, ~80 KB), parsed once per isolate and dataset. */
+let countyNamesMemo: { tag: string; names: Promise<CountyNames | null> } | null = null;
+
+function countyNames(env: Env): Promise<CountyNames | null> {
+  const tag = `${env.DATASET_VERSION}.${CACHE_EPOCH}`;
+  if (countyNamesMemo?.tag === tag) return countyNamesMemo.names;
+  const names = env.DB.prepare("SELECT body FROM county_name_index WHERE id = 1")
+    .first<{ body: string }>()
+    .then((r) => (r ? (JSON.parse(r.body) as CountyNames) : null))
+    .catch(() => null);
+  const memo = { tag, names };
+  countyNamesMemo = memo;
+  // A miss (table not there yet) is not kept: try again on a later request.
+  void names.then((v) => { if (!v && countyNamesMemo === memo) countyNamesMemo = null; });
+  return names;
+}
+
+/** Test hook: forget the parsed county names. */
+export function resetCountyNamesForTests(): void { countyNamesMemo = null; }
+
+/** Every county a plant is recorded in, ordered by state then county name.
+ *  Reads two rows from the precomputed list (migration 009); falls back to
+ *  the base tables (about two rows per county) when that list is missing. */
+async function plantCounties(env: Env, id: number): Promise<PlantCounty[]> {
+  const [row, names] = await Promise.all([
+    env.DB.prepare("SELECT counties FROM plant_county_list WHERE plant_id = ?1")
+      .bind(id).first<{ counties: string }>().catch(() => null),
+    countyNames(env),
+  ]);
+  if (row && names) {
+    const decoded = decodeCountyList(row.counties, names);
+    if (decoded) return decoded;
+  }
+  const res = await env.DB.prepare(
+    `SELECT pcd.county_fips, c.county_name, c.state_code, pcd.nativity
+       FROM plant_county_distribution pcd
+       JOIN counties c ON c.county_fips = pcd.county_fips
+      WHERE pcd.plant_id = ?1
+      ORDER BY c.state_code, c.county_name`
+  ).bind(id).all<PlantCounty>();
+  return res.results ?? [];
+}
+
 async function plantBySymbol(env: Env, symbol: string): Promise<Response> {
   const plant = await env.DB.prepare(
     `SELECT p2.*
@@ -1038,13 +1108,7 @@ async function plantBySymbol(env: Env, symbol: string): Promise<Response> {
     env.DB.prepare("SELECT duration FROM plant_durations WHERE plant_id = ?1").bind(id).all(),
     env.DB.prepare("SELECT region_code, status FROM plant_native_status WHERE plant_id = ?1").bind(id).all(),
     env.DB.prepare("SELECT * FROM plant_characteristics WHERE plant_id = ?1").bind(id).first(),
-    env.DB.prepare(
-      `SELECT pcd.county_fips, c.county_name, c.state_code, pcd.nativity
-         FROM plant_county_distribution pcd
-         JOIN counties c ON c.county_fips = pcd.county_fips
-        WHERE pcd.plant_id = ?1
-        ORDER BY c.state_code, c.county_name`
-    ).bind(id).all(),
+    plantCounties(env, id),
   ]);
 
   const p = plant as Record<string, unknown>;
@@ -1067,7 +1131,7 @@ async function plantBySymbol(env: Env, symbol: string): Promise<Response> {
     durations: (durations.results ?? []).map((r: any) => r.duration),
     native_status: nativeStatus.results ?? [],
     characteristics: chars,
-    counties: counties.results ?? [],
+    counties,
   }, 200, "long");
 }
 

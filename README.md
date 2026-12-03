@@ -39,7 +39,7 @@ beyond attribution.
 | GBIF match coverage | **100 %** |
 | iNaturalist photos | **26,125** (94 %) |
 | Dataset version | **2026.05** (USDA pull 2026-05-26) |
-| Schema version | **008** |
+| Schema version | **009** |
 
 These numbers are also served live by [`/healthz`](https://api.rootfast.org/healthz),
 which is where the website reads them from.

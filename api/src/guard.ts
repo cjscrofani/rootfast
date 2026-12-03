@@ -21,18 +21,19 @@
  * ledger tables are missing or a write fails, the API keeps serving.
  */
 
-/** Default daily row budget: 80% of the Workers Free allowance (5M rows/day).
- *  The margin covers batches other isolates have not flushed yet and queries
- *  run outside the Worker (wrangler, the dashboard console). */
-export const DEFAULT_DAILY_ROWS_BUDGET = 4_000_000;
+/** Default daily row budget: 70% of the Workers Free allowance (5M rows/day).
+ *  The margin covers rows the ledger never sees: isolates discarded before
+ *  they report, and queries run outside the Worker (wrangler, the dashboard
+ *  console). */
+export const DEFAULT_DAILY_ROWS_BUDGET = 3_500_000;
 
 /** An isolate reports its usage, right after the response, once it has read
  *  this many unreported rows. Kept small on purpose: most isolates serve a
  *  request or two and are then discarded, and whatever they had not reported
  *  is lost to the ledger. At 50,000 the ledger ran about 0.6M rows a day
  *  behind D1's own figure (Nov 2026). Each report is one row WRITTEN (Workers
- *  Free allows 100,000 a day); the budget bounds them: 4,000,000 / 250 =
- *  16,000 reports a day at most. */
+ *  Free allows 100,000 a day); the budget bounds them: 3,500,000 / 250 =
+ *  14,000 reports a day at most. */
 export const FLUSH_ROWS = 250;
 /** Smaller remainders are reported after this long, on the isolate's next
  *  request. */
